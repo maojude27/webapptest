@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Game Results - Quiz Game Admin{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex align-items-center mb-4">
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary me-3">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="display-6 mb-0">
+                    <i class="fas fa-chart-bar me-3" style="color: var(--google-green);"></i>
+                    Game Results
+                </h1>
+                <p class="text-muted mb-0">View completed game sessions and student performance</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if sessions %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-trophy me-2"></i>
+                        Completed Sessions ({{ sessions|length }})
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Session ID</th>
+                                    <th>Student ID</th>
+                                    <th>Start Time</th>
+                                    <th>End Time</th>
+                                    <th>Questions</th>
+                                    <th>Correct</th>
+                                    <th>Score</th>
+                                    <th>Grade</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for session in sessions %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-primary">#{{ session.id }}</span>
+                                    </td>
+                                    <td>
+                                        <i class="fas fa-user me-2"></i>{{ session.student_id }}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ session.session_start.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {% if session.session_end %}
+                                                {{ session.session_end.strftime('%Y-%m-%d %H:%M') }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ session.total_questions }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">{{ session.correct_answers }}</span>
+                                    </td>
+                                    <td>
+                                        <strong class="text-{{ 'success' if session.final_score >= 70 else 'warning' if session.final_score >= 50 else 'danger' }}">
+                                            {{ "%.1f"|format(session.final_score) }}%
+                                        </strong>
+                                    </td>
+                                    <td>
+                                        {% if session.final_score >= 90 %}
+                                            <span class="badge bg-success">A</span>
+                                        {% elif session.final_score >= 80 %}
+                                            <span class="badge bg-success">B</span>
+                                        {% elif session.final_score >= 70 %}
+                                            <span class="badge bg-warning">C</span>
+                                        {% elif session.final_score >= 60 %}
+                                            <span class="badge bg-warning">D</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">F</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                onclick="viewSessionDetails({{ session.id }})"
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#sessionModal">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Summary Cards -->
+    <div class="row mt-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-users fa-2x text-primary mb-2"></i>
+                    <h4>{{ sessions|length }}</h4>
+                    <p class="mb-0 text-muted">Total Sessions</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-percentage fa-2x text-success mb-2"></i>
+                    <h4>{{ "%.1f"|format((sessions|selectattr('final_score', '>=', 70)|list|length / sessions|length * 100) if sessions else 0) }}%</h4>
+                    <p class="mb-0 text-muted">Pass Rate</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                    <h4>{{ "%.1f"|format((sessions|sum(attribute='final_score') / sessions|length) if sessions else 0) }}%</h4>
+                    <p class="mb-0 text-muted">Average Score</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-trophy fa-2x text-success mb-2"></i>
+                    <h4>{{ sessions|max(attribute='final_score')|round(1) if sessions else 0 }}%</h4>
+                    <p class="mb-0 text-muted">Highest Score</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No completed sessions yet</h5>
+                    <p class="text-muted mb-4">Students haven't completed any quiz sessions yet.</p>
+                    <a href="{{ url_for('index') }}" class="btn btn-google">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+<!-- Session Details Modal -->
+<div class="modal fade" id="sessionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Session Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalContent">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading session details...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function viewSessionDetails(sessionId) {
+    // Reset modal content
+    document.getElementById('modalContent').innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading session details...</p>
+        </div>
+    `;
+    
+    // Fetch session details
+    fetch(`/api/get_session_progress/${sessionId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const content = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Session Information</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Session ID:</strong> #${data.session_id}</li>
+                                <li><strong>Student ID:</strong> ${data.student_id}</li>
+                                <li><strong>Total Questions:</strong> ${data.total_questions}</li>
+                                <li><strong>Questions Answered:</strong> ${data.questions_answered}</li>
+                                <li><strong>Correct Answers:</strong> ${data.correct_answers}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Performance</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Progress:</strong> ${data.progress_percentage.toFixed(1)}%</li>
+                                <li><strong>Final Score:</strong> ${data.final_score ? data.final_score.toFixed(1) + '%' : 'N/A'}</li>
+                                <li><strong>Status:</strong> 
+                                    <span class="badge bg-${data.is_completed ? 'success' : 'warning'}">
+                                        ${data.is_completed ? 'Completed' : 'In Progress'}
+                                    </span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <h6>Score Breakdown</h6>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: ${data.final_score || 0}%">
+                                ${data.final_score ? data.final_score.toFixed(1) + '%' : '0%'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('modalContent').innerHTML = content;
+            } else {
+                document.getElementById('modalContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error loading session details: ${data.error || 'Unknown error'}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            document.getElementById('modalContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error loading session details: ${error.message}
+                </div>
+            `;
+        });
+}
+</script>
+{% endblock %}
